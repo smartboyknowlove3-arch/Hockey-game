@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Air Hockey</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #000;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+        }
+
+        #menuScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #menuScreen.hide {
+            display: none;
+        }
+
+        #gameScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+            z-index: 1;
+        }
+
+        #gameScreen.show {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #difficultyScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #difficultyScreen.show {
+            display: flex;
+        }
+
+        #settingsScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        #settingsScreen.show {
+            display: flex;
+        }
+
+        #pauseScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        #pauseScreen.show {
+            display: flex;
+        }
+
+        #gameOverScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 150;
+        }
+
+        #gameOverScreen.show {
+            display: flex;
+        }
+
+        h1 {
+            font-size: 50px;
+            color: #0ff;
+            margin-bottom: 50px;
+            text-shadow: 0 0 20px #0ff;
+            letter-spacing: 3px;
+        }
+
+        h2 {
+            font-size: 40px;
+            color: #f0f;
+            margin-bottom: 50px;
+            text-shadow: 0 0 20px #f0f;
+        }
+
+        .settings-title {
+            font-size: 45px;
+            color: #0ff;
+            margin-bottom: 40px;
+            text-shadow: 0 0 20px #0ff;
+            letter-spacing: 2px;
+        }
+
+        .settings-section {
+            background: rgba(0, 255, 255, 0.1);
+            border: 2px solid #0ff;
+            border-radius: 8px;
+            padding: 30px;
+            margin: 20px;
+            min-width: 400px;
+            box-shadow: 0 0 20px #0ff;
+        }
+
+        .settings-label {
+            font-size: 20px;
+            color: #0ff;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px #0ff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .volume-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        input[type="range"] {
+            width: 250px;
+            height: 8px;
+            cursor: pointer;
+        }
+
+        .volume-value {
+            color: #ff0;
+            font-size: 18px;
+            font-weight: bold;
+            min-width: 50px;
+            text-shadow: 0 0 10px #ff0;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 10px 20px;
+            background: transparent;
+            border: 2px solid #0ff;
+            color: #0ff;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .file-input-label:hover {
+            box-shadow: 0 0 10px #0ff;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .game-over-title {
+            font-size: 60px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-shadow: 0 0 30px #0ff;
+        }
+
+        .game-over-title.winner-p1 {
+            color: #0f0;
+            text-shadow: 0 0 30px #0f0;
+        }
+
+        .game-over-title.winner-p2 {
+            color: #f0f;
+            text-shadow: 0 0 30px #f0f;
+        }
+
+        .game-over-title.tie {
+            color: #ff0;
+            text-shadow: 0 0 30px #ff0;
+        }
+
+        .game-over-message {
+            font-size: 30px;
+            margin-bottom: 50px;
+            color: #0ff;
+            text-shadow: 0 0 20px #0ff;
+        }
+
+        .final-score {
+            font-size: 40px;
+            margin-bottom: 50px;
+            color: #fff;
+            text-shadow: 0 0 15px #fff;
+            letter-spacing: 3px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 20px 40px;
+            font-size: 20px;
+            background: transparent;
+            border: 3px solid #0ff;
+            color: #0ff;
+            cursor: pointer;
+            text-shadow: 0 0 10px #0ff;
+            box-shadow: 0 0 20px #0ff;
+            border-radius: 8px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px #0ff;
+        }
+
+        button:active {
+            background: #0ff;
+            color: #000;
+            transform: scale(0.95);
+        }
+
+        .difficulty-btn {
+            border-color: #0ff;
+            color: #0ff;
+            padding: 20px 40px;
+            font-size: 18px;
+            margin: 10px;
+        }
+
+        .difficulty-btn.easy {
+            border-color: #0f0;
+            color: #0f0;
+            text-shadow: 0 0 10px #0f0;
+            box-shadow: 0 0 20px #0f0;
+        }
+
+        .difficulty-btn.normal {
+            border-color: #0ff;
+            color: #0ff;
+            text-shadow: 0 0 10px #0ff;
+            box-shadow: 0 0 20px #0ff;
+        }
+
+        .difficulty-btn.hard {
+            border-color: #f0f;
+            color: #f0f;
+            text-shadow: 0 0 10px #f0f;
+            box-shadow: 0 0 20px #f0f;
+        }
+
+        .difficulty-btn.extreme {
+            border-color: #ff0;
+            color: #ff0;
+            text-shadow: 0 0 10px #ff0;
+            box-shadow: 0 0 20px #ff0;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 20px;
+            font-size: 14px;
+            border-color: #ff0;
+            color: #ff0;
+            box-shadow: 0 0 15px #ff0;
+            text-shadow: 0 0 10px #ff0;
+        }
+
+        canvas {
+            border: 5px solid #0ff;
+            box-shadow: 0 0 20px #0ff;
+            background: #000;
+        }
+
+        #gameInfo {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #0ff;
+            font-size: 14px;
+            text-shadow: 0 0 10px #0ff;
+        }
+
+        #scoreInfo {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: #f0f;
+            font-size: 24px;
+            text-shadow: 0 0 10px #f0f;
+            font-weight: bold;
+            letter-spacing: 5px;
+        }
+
+        #timerInfo {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ff0;
+            font-size: 18px;
+            text-shadow: 0 0 10px #ff0;
+            font-weight: bold;
+        }
+
+        #pauseButton {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            font-size: 14px;
+            border-color: #0ff;
+            color: #0ff;
+            box-shadow: 0 0 15px #0ff;
+            text-shadow: 0 0 10px #0ff;
+        }
+
+        .menu-settings-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-color: #f0f;
+            color: #f0f;
+            box-shadow: 0 0 15px #f0f;
+            text-shadow: 0 0 10px #f0f;
+        }
+
+        .pause-title {
+            font-size: 50px;
+            color: #ff0;
+            margin-bottom: 50px;
+            text-shadow: 0 0 20px #ff0;
+        }
+
+        .pause-button {
+            margin: 15px;
+            border-color: #0ff;
+            color: #0ff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- MENU -->
+        <div id="menuScreen">
+            <h1>AIR HOCKEY</h1>
+            <div class="button-group">
+                <button onclick="startGame('2player')">2 PLAYER</button>
+                <button onclick="showDifficulty()">COMPUTER</button>
+            </div>
+            <button class="menu-settings-btn" onclick="openMenuSettings()">⚙️ SETTINGS</button>
+        </div>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXX"
+     crossorigin="anonymous"></script>
+        <!-- SETTINGS SCREEN (MENU) -->
+        <div id="settingsScreen">
+            <button class="back-btn" onclick="backMenu()">BACK</button>
+            <div class="settings-title">SETTINGS</div>
+            
+            <!-- SOUND EFFECTS SECTION -->
+            <div class="settings-section">
+                <div class="settings-label">🔊 SOUND EFFECTS</div>
+                <div class="volume-container">
+                    <input type="range" id="soundVolume" min="0" max="100" value="70" oninput="updateSoundVolume()">
+                    <span class="volume-value"><span id="soundVolumeValue">70</span>%</span>
+                </div>
+            </div>
+
+            <!-- MUSIC SECTION -->
+            <div class="settings-section">
+                <div class="settings-label">🎵 BACKGROUND MUSIC</div>
+                <div class="volume-container">
+                    <input type="range" id="musicVolume" min="0" max="100" value="50" oninput="updateMusicVolume()">
+                    <span class="volume-value"><span id="musicVolumeValue">50</span>%</span>
+                </div>
+                <div>
+                    <label class="file-input-label">
+                        📁 UPLOAD MUSIC
+                        <input type="file" id="musicFile" accept="audio/*" onchange="uploadMusic()">
+                    </label>
+                    <p style="margin-top: 15px; color: #0ff; font-size: 14px;">Current: <span id="currentMusicName">SoundHelix Song</span></p>
+                </div>
+            </div>
+
+            <!-- SOUND EFFECTS FILES SECTION -->
+            <div class="settings-section">
+                <div class="settings-label">🎮 GAME SOUNDS</div>
+                <div style="margin-top: 15px;">
+                    <div style="margin-bottom: 15px;">
+                        <label class="file-input-label">
+                            📁 PADDLE HIT SOUND
+                            <input type="file" id="paddleFile" accept="audio/*" onchange="uploadPaddleSound()">
+                        </label>
+                        <p style="margin-top: 10px; color: #0ff; font-size: 12px;" id="paddleName">No file selected</p>
+                    </div>
+                    <div>
+                        <label class="file-input-label">
+                            📁 GOAL SOUND
+                            <input type="file" id="goalFile" accept="audio/*" onchange="uploadGoalSound()">
+                        </label>
+                        <p style="margin-top: 10px; color: #0ff; font-size: 12px;" id="goalName">No file selected</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIFFICULTY -->
+        <div id="difficultyScreen">
+            <button class="back-btn" onclick="backMenu()">BACK</button>
+            <h2>SELECT DIFFICULTY</h2>
+            <div class="button-group">
+                <button class="difficulty-btn easy" onclick="startGame('computer', 'easy')">EASY</button>
+                <button class="difficulty-btn normal" onclick="startGame('computer', 'normal')">NORMAL</button>
+                <button class="difficulty-btn hard" onclick="startGame('computer', 'hard')">HARD</button>
+                <button class="difficulty-btn extreme" onclick="startGame('computer', 'extreme')">EXTREME</button>
+            </div>
+        </div>
+
+        <!-- GAME -->
+        <div id="gameScreen">
+            <div id="gameInfo">PRESS SPACE TO START</div>
+            <div id="timerInfo">10:00</div>
+            <div id="scoreInfo">0 | 0</div>
+            <canvas id="gameCanvas" width="800" height="400"></canvas>
+            <button id="pauseButton" onclick="togglePause()">PAUSE</button>
+        </div>
+
+        <!-- PAUSE SCREEN -->
+        <div id="pauseScreen">
+            <div class="pause-title">PAUSED</div>
+            <div class="button-group">
+                <button class="pause-button" onclick="togglePause()">RESUME</button>
+                <button class="pause-button" onclick="backMenu()">MAIN MENU</button>
+            </div>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div id="gameOverScreen">
+            <div class="game-over-title" id="gameOverTitle">PLAYER 1 WINS!</div>
+            <div class="game-over-message" id="gameOverMessage">FIRST TO 10 POINTS</div>
+            <div class="final-score" id="finalScore">10 | 5</div>
+            <div class="button-group">
+                <button onclick="startGame(gameMode, difficulty)">PLAY AGAIN</button>
+                <button onclick="backMenu()">MAIN MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="backgroundMusic" loop style="display: none;"></audio>
+    <audio id="paddleSound" preload="auto" style="display: none;"></audio>
+    <audio id="goalSound" preload="auto" style="display: none;"></audio>
+
+    <script>
+        // Audio setup
+        const bgMusic = document.getElementById('backgroundMusic');
+        const paddleSound = document.getElementById('paddleSound');
+        const goalSound = document.getElementById('goalSound');
+
+        let soundVolume = 0.7;
+        let musicVolume = 0.5;
+        let customMusicURL = null;
+        let customPaddleSoundURL = null;
+        let customGoalSoundURL = null;
+
+        // Initialize background music
+        function initMusic() {
+            if (customMusicURL) {
+                bgMusic.src = customMusicURL;
+            } else {
+                bgMusic.src = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
+            }
+            bgMusic.volume = musicVolume;
+            bgMusic.play().catch(e => console.log('Music autoplay prevented:', e));
+        }
+
+        function updateSoundVolume() {
+            const value = document.getElementById('soundVolume').value;
+            document.getElementById('soundVolumeValue').textContent = value;
+            soundVolume = value / 100;
+            paddleSound.volume = soundVolume;
+            goalSound.volume = soundVolume;
+        }
+
+        function updateMusicVolume() {
+            const value = document.getElementById('musicVolume').value;
+            document.getElementById('musicVolumeValue').textContent = value;
+            musicVolume = value / 100;
+            bgMusic.volume = musicVolume;
+        }
+
+        function uploadMusic() {
+            const file = document.getElementById('musicFile').files[0];
+            if (file) {
+                customMusicURL = URL.createObjectURL(file);
+                document.getElementById('currentMusicName').textContent = file.name;
+                bgMusic.src = customMusicURL;
+                bgMusic.play().catch(e => console.log('Music play error:', e));
+            }
+        }
+
+        function uploadPaddleSound() {
+            const file = document.getElementById('paddleFile').files[0];
+            if (file) {
+                customPaddleSoundURL = URL.createObjectURL(file);
+                document.getElementById('paddleName').textContent = '✓ ' + file.name;
+            }
+        }
+
+        function uploadGoalSound() {
+            const file = document.getElementById('goalFile').files[0];
+            if (file) {
+                customGoalSoundURL = URL.createObjectURL(file);
+                document.getElementById('goalName').textContent = '✓ ' + file.name;
+            }
+        }
+
+        function playPaddleSound() {
+            if (customPaddleSoundURL) {
+                paddleSound.src = customPaddleSoundURL;
+            } else {
+                paddleSound.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBg==';
+            }
+            paddleSound.volume = soundVolume;
+            paddleSound.currentTime = 0;
+            paddleSound.play().catch(e => console.log('Sound play error:', e));
+        }
+
+        function playGoalSound() {
+            if (customGoalSoundURL) {
+                goalSound.src = customGoalSoundURL;
+            } else {
+                goalSound.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBg==';
+            }
+            goalSound.volume = soundVolume;
+            goalSound.currentTime = 0;
+            goalSound.play().catch(e => console.log('Goal sound error:', e));
+        }
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let gameMode = '';
+        let difficulty = '';
+        let gameRunning = false;
+        let gamePaused = false;
+        let score1 = 0;
+        let score2 = 0;
+        let gameStartTime = 0;
+        let gameTimeLimit = 10 * 60 * 1000;
+        let gameFinished = false;
+
+        const keys = {};
+
+        const paddle1 = {
+            x: 20,
+            y: canvas.height / 2 - 50,
+            w: 15,
+            h: 100,
+            speed: 6,
+            color: '#0f0'
+        };
+
+        const paddle2 = {
+            x: canvas.width - 35,
+            y: canvas.height / 2 - 50,
+            w: 15,
+            h: 100,
+            speed: 5,
+            color: '#f0f'
+        };
+
+        const puck = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            r: 8,
+            dx: 5,
+            dy: 5,
+            maxSpeed: 12,
+            color: '#ff0'
+        };
+
+        function openMenuSettings() {
+            document.getElementById('menuScreen').classList.add('hide');
+            document.getElementById('settingsScreen').classList.add('show');
+            bgMusic.play().catch(e => console.log('Music play error:', e));
+        }
+
+        function showDifficulty() {
+            document.getElementById('menuScreen').classList.add('hide');
+            document.getElementById('difficultyScreen').classList.add('show');
+        }
+
+        function backMenu() {
+            document.getElementById('menuScreen').classList.remove('hide');
+            document.getElementById('difficultyScreen').classList.remove('show');
+            document.getElementById('gameScreen').classList.remove('show');
+            document.getElementById('pauseScreen').classList.remove('show');
+            document.getElementById('gameOverScreen').classList.remove('show');
+            document.getElementById('settingsScreen').classList.remove('show');
+            gameRunning = false;
+            gamePaused = false;
+            gameFinished = false;
+            bgMusic.play().catch(e => console.log('Music play error:', e));
+        }
+
+        function startGame(mode, diff) {
+            gameMode = mode;
+            difficulty = diff || '';
+            score1 = 0;
+            score2 = 0;
+            gameFinished = false;
+            gamePaused = false;
+            gameStartTime = Date.now();
+
+            document.getElementById('menuScreen').classList.add('hide');
+            document.getElementById('difficultyScreen').classList.remove('show');
+            document.getElementById('gameScreen').classList.add('show');
+            document.getElementById('gameOverScreen').classList.remove('show');
+            document.getElementById('pauseScreen').classList.remove('show');
+            document.getElementById('settingsScreen').classList.remove('show');
+
+            resetPuck();
+            updateScore();
+
+            if (mode === 'computer') {
+                switch(diff) {
+                    case 'easy':
+                        paddle2.speed = 2;
+                        break;
+                    case 'normal':
+                        paddle2.speed = 4;
+                        break;
+                    case 'hard':
+                        paddle2.speed = 6;
+                        break;
+                    case 'extreme':
+                        paddle2.speed = 9;
+                        break;
+                }
+            }
+        }
+
+        function resetPuck() {
+            puck.x = canvas.width / 2;
+            puck.y = canvas.height / 2;
+            puck.dx = (Math.random() > 0.5 ? 1 : -1) * 5;
+            puck.dy = (Math.random() - 0.5) * 8;
+            gameRunning = true;
+        }
+
+        function updateScore() {
+            document.getElementById('scoreInfo').textContent = score1 + ' | ' + score2;
+        }
+
+        function updateTimer() {
+            if (!gameStartTime || gameFinished || gamePaused) return;
+
+            const elapsed = Date.now() - gameStartTime;
+            const remaining = Math.max(0, gameTimeLimit - elapsed);
+            
+            const minutes = Math.floor(remaining / 60000);
+            const seconds = Math.floor((remaining % 60000) / 1000);
+            
+            document.getElementById('timerInfo').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            if (remaining <= 0 && !gameFinished) {
+                endGame('tie');
+            }
+        }
+
+        function togglePause() {
+            if (gameFinished) return;
+            
+            gamePaused = !gamePaused;
+            gameRunning = !gamePaused;
+            
+            const pauseScreen = document.getElementById('pauseScreen');
+            if (gamePaused) {
+                pauseScreen.classList.add('show');
+            } else {
+                pauseScreen.classList.remove('show');
+            }
+        }
+
+        function endGame(result) {
+            gameFinished = true;
+            gameRunning = false;
+            gamePaused = false;
+
+            const gameOverScreen = document.getElementById('gameOverScreen');
+            const gameOverTitle = document.getElementById('gameOverTitle');
+            const gameOverMessage = document.getElementById('gameOverMessage');
+            const finalScore = document.getElementById('finalScore');
+
+            gameOverScreen.classList.add('show');
+            document.getElementById('pauseScreen').classList.remove('show');
+
+            finalScore.textContent = score1 + ' | ' + score2;
+
+            if (result === 'p1') {
+                gameOverTitle.textContent = 'PLAYER 1 WINS!';
+                gameOverTitle.className = 'game-over-title winner-p1';
+                gameOverMessage.textContent = 'FIRST TO 10 POINTS';
+                playGoalSound();
+            } else if (result === 'p2') {
+                gameOverTitle.textContent = 'PLAYER 2 WINS!';
+                gameOverTitle.className = 'game-over-title winner-p2';
+                gameOverMessage.textContent = 'FIRST TO 10 POINTS';
+                playGoalSound();
+            } else if (result === 'tie') {
+                gameOverTitle.textContent = 'TIE!';
+                gameOverTitle.className = 'game-over-title tie';
+                gameOverMessage.textContent = 'TIME LIMIT REACHED';
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === ' ') {
+                e.preventDefault();
+                if (!gameFinished) {
+                    togglePause();
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        function checkPaddleCollision() {
+            const p1Right = paddle1.x + paddle1.w;
+            const p2Left = paddle2.x;
+            
+            const horizontalOverlap = p1Right >= p2Left - 5;
+            
+            const p1Bottom = paddle1.y + paddle1.h;
+            const p2Bottom = paddle2.y + paddle2.h;
+            
+            const verticalOverlap = (paddle1.y < p2Bottom) && (p1Bottom > paddle2.y);
+            
+            if (horizontalOverlap && verticalOverlap) {
+                return true;
+            }
+            return false;
+        }
+
+        function update() {
+            updateTimer();
+
+            if (!gameRunning || gamePaused) return;
+
+            if (keys['ArrowUp']) paddle1.y = Math.max(0, paddle1.y - paddle1.speed);
+            if (keys['ArrowDown']) paddle1.y = Math.min(canvas.height - paddle1.h, paddle1.y + paddle1.speed);
+
+            if (gameMode === '2player') {
+                if (keys['w'] || keys['W']) paddle2.y = Math.max(0, paddle2.y - paddle2.speed);
+                if (keys['s'] || keys['S']) paddle2.y = Math.min(canvas.height - paddle2.h, paddle2.y + paddle2.speed);
+            } else {
+                const p2Center = paddle2.y + paddle2.h / 2;
+                if (puck.y < p2Center - 10) paddle2.y -= paddle2.speed;
+                if (puck.y > p2Center + 10) paddle2.y += paddle2.speed;
+                paddle2.y = Math.max(0, Math.min(canvas.height - paddle2.h, paddle2.y));
+            }
+
+            if (checkPaddleCollision()) {
+                puck.dx = -puck.dx * 0.8;
+                puck.dy = (Math.random() - 0.5) * 4;
+                playPaddleSound();
+            }
+
+            puck.x += puck.dx;
+            puck.y += puck.dy;
+
+            if (puck.y - puck.r <= 0 || puck.y + puck.r >= canvas.height) {
+                puck.dy *= -1;
+                puck.y = Math.max(puck.r, Math.min(canvas.height - puck.r, puck.y));
+            }
+
+            if (puck.x - puck.r <= paddle1.x + paddle1.w &&
+                puck.y >= paddle1.y &&
+                puck.y <= paddle1.y + paddle1.h) {
+                puck.dx = Math.abs(puck.dx);
+                puck.x = paddle1.x + paddle1.w + puck.r;
+                const hit = puck.y - (paddle1.y + paddle1.h / 2);
+                puck.dy = (hit / (paddle1.h / 2)) * puck.maxSpeed;
+                puck.dx += 1;
+                playPaddleSound();
+            }
+
+            if (puck.x + puck.r >= paddle2.x &&
+                puck.y >= paddle2.y &&
+                puck.y <= paddle2.y + paddle2.h) {
+                puck.dx = -Math.abs(puck.dx);
+                puck.x = paddle2.x - puck.r;
+                const hit = puck.y - (paddle2.y + paddle2.h / 2);
+                puck.dy = (hit / (paddle2.h / 2)) * puck.maxSpeed;
+                puck.dx -= 1;
+                playPaddleSound();
+            }
+
+            if (puck.x < 0) {
+                score2++;
+                updateScore();
+                playGoalSound();
+                resetPuck();
+                
+                if (score2 >= 10) {
+                    endGame('p2');
+                }
+            }
+            if (puck.x > canvas.width) {
+                score1++;
+                updateScore();
+                playGoalSound();
+                resetPuck();
+                
+                if (score1 >= 10) {
+                    endGame('p1');
+                }
+            }
+
+            const speed = Math.sqrt(puck.dx ** 2 + puck.dy ** 2);
+            if (speed > puck.maxSpeed) {
+                puck.dx = (puck.dx / speed) * puck.maxSpeed;
+                puck.dy = (puck.dy / speed) * puck.maxSpeed;
+            }
+        }
+
+        canvas.addEventListener("touchmove", (e) => {
+            e.preventDefault();
+
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+
+            let y = touch.clientY - rect.top;
+
+            if (touch.clientX - rect.left < canvas.width / 2) {
+                paddle1.y = Math.max(0, Math.min(canvas.height - paddle1.h, y - paddle1.h / 2));
+            } else if (gameMode === "2player") {
+                paddle2.y = Math.max(0, Math.min(canvas.height - paddle2.h, y - paddle2.h / 2));
+            }
+        });
+
+        function draw() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#0ff';
+            ctx.setLineDash([10, 10]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = paddle1.color;
+            ctx.shadowColor = paddle1.color;
+            ctx.shadowBlur = 20;
+            ctx.fillRect(paddle1.x, paddle1.y, paddle1.w, paddle1.h);
+
+            ctx.fillStyle = paddle2.color;
+            ctx.shadowColor = paddle2.color;
+            ctx.fillRect(paddle2.x, paddle2.y, paddle2.w, paddle2.h);
+
+            ctx.fillStyle = puck.color;
+            ctx.shadowColor = puck.color;
+            ctx.beginPath();
+            ctx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+
+            if (gamePaused) {
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.3)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize
+        gameLoop();
+        initMusic();
+    </script>
+</body>
+
+</html>
